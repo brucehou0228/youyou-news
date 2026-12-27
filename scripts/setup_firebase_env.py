@@ -16,6 +16,7 @@ from pathlib import Path
 SITE_DIR = Path(__file__).resolve().parent.parent
 ENV_LOCAL_PATH = SITE_DIR / ".env.local"
 ENV_BACKUP_PATH = SITE_DIR / ".env.local.bak"
+FIREBASERC_PATH = SITE_DIR / ".firebaserc"
 
 FIELDS = [
     ("FIREBASE_API_KEY", "Firebase Web API Key（必填，用于前端初始化）", True),
@@ -212,6 +213,12 @@ def main() -> int:
 
     api_key = updated.get("FIREBASE_API_KEY", "")
     project_id = updated.get("FIREBASE_PROJECT_ID", "")
+    if project_id:
+        FIREBASERC_PATH.write_text(
+            json.dumps({"projects": {"default": project_id}}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"[OK] 已同步写入 Firebase 项目绑定文件: {FIREBASERC_PATH}")
     if not api_key or not project_id:
         print("[WARN] FIREBASE_API_KEY 或 FIREBASE_PROJECT_ID 为空，前端将保持本地降级模式。")
         return 0
