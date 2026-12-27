@@ -1,0 +1,8 @@
+.env.local
+.env.local.bak
+.env.*.local
+.loop/
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>youyou news — AI 情报与 Skill 中心</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="brandHomeBtn" aria-label="返回首页">
+        <span class="brand-mark">YN</span>
+        <span>youyou news</span>
+        <span class="live-pill"><span class="live-dot"></span><span id="liveModeLabel">LOCAL</span></span>
+      </button>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab active" data-tab="overview">情报总览</button>
+        <button class="nav-tab" data-tab="news">新闻中心</button>
+        <button class="nav-tab" data-tab="companies">AI 公司</button>
+        <button class="nav-tab" data-tab="skills">Skill 中心</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="search-trigger" id="openSearchBtn" aria-label="全局搜索">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="search-text">搜索情报、公司或 Skill</span>
+          <span class="kbd">⌘K</span>
+        </button>
+
+        <button class="btn-primary hidden" id="openPublishBtn">+ 发布情报</button>
+
+        <button class="icon-btn" id="themeToggleBtn" aria-label="切换深浅色" title="切换深浅色">
+          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容容器 -->
+  <main class="main-wrap" id="appRoot"></main>
+
+  <!-- 移动端底部 Tab 栏 -->
+  <nav class="mobile-tabbar" aria-label="移动端导航">
+    <button class="mobile-tab active" data-tab="overview">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>总览</span>
+    </button>
+    <button class="mobile-tab" data-tab="news">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8V6Z"/></svg>
+      <span>新闻</span>
+    </button>
+    <button class="mobile-tab" data-tab="companies">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></svg>
+      <span>公司</span>
+    </button>
+    <button class="mobile-tab" data-tab="skills">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span>Skill</span>
+    </button>
+  </nav>
+
+  <!-- 详情抽屉 -->
+  <div class="overlay hidden" id="detailOverlay" role="dialog" aria-modal="true">
+    <div class="drawer">
+      <div class="drawer-head">
+        <strong id="drawerTitle">详情</strong>
+        <button class="icon-btn" id="closeDrawerBtn" aria-label="关闭详情">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </div>
+  </div>
+
+  <!-- 全局搜索 Modal -->
+  <div class="overlay center hidden" id="searchOverlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="search-input-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="search-input" id="globalSearchInput" type="text" placeholder="输入关键词：如 Anthropic、Agent、youyou、推理..." />
+        <button class="mini-btn" id="closeSearchBtn">ESC</button>
+      </div>
+      <div class="modal-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <!-- 管理员发布情报 Modal -->
+  <div class="overlay center hidden" id="publishOverlay" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="drawer-head">
+        <strong>发布新情报</strong>
+        <button class="icon-btn" id="closePublishBtn" aria-label="关闭">✕</button>
+      </div>
+      <form class="form-stack" id="publishForm">
+        <div class="form-field">
+          <label for="pubTitle">标题</label>
+          <input class="form-input" id="pubTitle" required placeholder="输入去水化中文标题" />
+        </div>
+        <div class="form-field">
+          <label for="pubSummary">一句话结论</label>
+          <textarea class="form-textarea" id="pubSummary" required placeholder="提炼核心事实与价值判断"></textarea>
+        </div>
+        <div class="dock-row">
+          <div class="form-field" style="flex:1">
+            <label for="pubCategory">分类</label>
+            <select class="form-select" id="pubCategory">
+              <option value="model">模型发布</option>
+              <option value="agent">Agent 与工具</option>
+              <option value="product">产品更新</option>
+              <option value="industry">行业观察</option>
+            </select>
+          </div>
+          <div class="form-field" style="flex:1">
+            <label for="pubCompany">关联公司</label>
+            <select class="form-select" id="pubCompany">
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic</option>
+              <option value="google-deepmind">Google DeepMind</option>
+              <option value="deepseek">DeepSeek</option>
+              <option value="xai">xAI</option>
+              <option value="meta-ai">Meta AI</option>
+            </select>
+          </div>
+        </div>
+        <div class="dock-row" style="justify-content:flex-end;margin-top:6px;">
+          <button type="button" class="btn-secondary" id="cancelPublishBtn">取消</button>
+          <button type="submit" class="btn-primary">立即发布</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 可一键收起的视图状态控制台（便于双端与多状态验收） -->
+  <div class="state-dock" id="stateDock">
+    <button class="state-dock-toggle" id="dockExpandBtn" aria-expanded="false">
+      <span>⚙ 视图状态</span>
+    </button>
+    <div class="state-dock-panel hidden" id="dockPanel">
+      <div class="dock-row">
+        <span class="dock-label">视图状态切换</span>
+        <button class="mini-btn" id="dockCollapseBtn">收起</button>
+      </div>
+      <div class="dock-row">
+        <span class="dock-label">身份</span>
+        <div class="dock-pills" data-control="auth">
+          <button class="dock-pill active" data-val="guest">访客</button>
+          <button class="dock-pill" data-val="admin">管理员</button>
+        </div>
+      </div>
+      <div class="dock-row">
+        <span class="dock-label">数据态</span>
+        <div class="dock-pills" data-control="viewState">
+          <button class="dock-pill active" data-val="normal">正常</button>
+          <button class="dock-pill" data-val="loading">加载</button>
+          <button class="dock-pill" data-val="empty">空态</button>
+          <button class="dock-pill" data-val="error">报错</button>
+        </div>
+      </div>
+      <div class="dock-row">
+        <span class="dock-label">主题</span>
+        <div class="dock-pills" data-control="theme">
+          <button class="dock-pill active" data-val="dark">暗黑</button>
+          <button class="dock-pill" data-val="light">浅色</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toastEl"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

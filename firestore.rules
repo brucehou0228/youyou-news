@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // 1. 新闻中心：公开仅可读已发布条目；草稿/归档仅管理员可读；所有写操作统一收口至受保护后端 API（Admin SDK）
+    match /news/{newsId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if false;
+    }
+
+    // 2. AI 公司与产品发展图谱：公开仅可读已发布档案；写操作统一收口至后端 API
+    match /companies/{companyId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if false;
+    }
+
+    // 3. Skill 能力中心：公开仅可读已发布资产；写操作统一收口至后端 API
+    match /skills/{skillId} {
+      allow read: if resource.data.status == 'published' || isAdmin();
+      allow write: if false;
+    }
+
+    // 默认拒绝其他未声明集合的所有读写
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
