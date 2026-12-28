@@ -151,6 +151,19 @@ a {
   font-weight: 800;
 }
 
+.brand-slogan {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding-left: 10px;
+  border-left: 1px solid var(--border-strong);
+  letter-spacing: 0.02em;
+}
+
+.mobile-slogan-bar {
+  display: none;
+}
+
 .live-pill {
   display: inline-flex;
   align-items: center;
@@ -727,6 +740,84 @@ a {
   white-space: nowrap;
 }
 
+/* 大佬语录双语卡片 */
+.quote-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.quote-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.quote-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+.quote-zh {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.quote-en {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.quote-context {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.entry-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.entry-prose h4 {
+  margin: 8px 0 2px;
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.entry-prose p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.entry-prose blockquote {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-subtle);
+  border-radius: 0 8px 8px 0;
+  color: var(--text-primary);
+}
+
 /* 右侧侧栏精简卡片 */
 .sidebar-stack {
   display: flex;
@@ -1066,6 +1157,12 @@ a {
 }
 
 /* 响应式断点 */
+@media (max-width: 1180px) {
+  .brand-slogan {
+    display: none;
+  }
+}
+
 @media (max-width: 1024px) {
   .overview-grid {
     grid-template-columns: 1fr;
@@ -1085,8 +1182,26 @@ a {
   .nav-tabs,
   .search-trigger .kbd,
   .search-trigger .search-text,
-  .live-pill {
+  .live-pill,
+  .brand-slogan {
     display: none;
+  }
+  .mobile-slogan-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .mobile-slogan-bar strong {
+    color: var(--accent);
+    font-weight: 600;
   }
   .search-trigger {
     width: 40px;
@@ -1103,6 +1218,7 @@ a {
   }
   .company-grid,
   .skill-grid,
+  .quote-grid,
   .skeleton-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1131,12 +1247,12 @@ a {
     bottom: 0;
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: color-mix(in srgb, var(--bg-base) 92%, transparent);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-top: 1px solid var(--border-subtle);
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   }
   .mobile-tab {
     min-height: 48px;

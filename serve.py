@@ -14,6 +14,7 @@ SITE_DIR = Path(__file__).resolve().parent
 SRC_DIR = SITE_DIR / "src"
 ENV_LOCAL_PATH = SITE_DIR / ".env.local"
 SYNCED_SKILLS_PATH = SITE_DIR / "data" / "synced-skills.json"
+SYNCED_QUOTES_PATH = SITE_DIR / "data" / "synced-quotes.json"
 
 PUBLIC_ENV_MAP = {
     "FIREBASE_API_KEY": "apiKey",
@@ -98,6 +99,16 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
                 except (json.JSONDecodeError, OSError):
                     pass
             self._send_json({"synced": False, "skills": []})
+            return
+        if path == "/api/synced-quotes":
+            if SYNCED_QUOTES_PATH.exists():
+                try:
+                    data = json.loads(SYNCED_QUOTES_PATH.read_text(encoding="utf-8"))
+                    self._send_json(data)
+                    return
+                except (json.JSONDecodeError, OSError):
+                    pass
+            self._send_json({"synced": False, "quotes": [], "entries": [], "thinkers": []})
             return
         super().do_GET()
 

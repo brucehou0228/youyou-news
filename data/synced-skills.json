@@ -1,8 +1,8 @@
 {
   "synced": true,
-  "syncedAt": "2026-12-27T21:15:24+08:00",
+  "syncedAt": "2026-12-28T12:33:09+08:00",
   "source": "content-vault",
-  "count": 10,
+  "count": 13,
   "skills": [
     {
       "id": "skill-youyou",
@@ -16,6 +16,22 @@
       "workflowSteps": [],
       "installPrompt": "/youyou · 处理收件箱",
       "sourceNote": "~/.agents/skills/youyou/SKILL.md",
+      "featured": true,
+      "status": "published",
+      "addedWeek": "2026-W52"
+    },
+    {
+      "id": "skill-yulu",
+      "slug": "yulu",
+      "name": "/yulu",
+      "title": "大佬语录与深度观点双语沉淀",
+      "kind": "skill",
+      "category": "内容工作流",
+      "trigger": "/yulu · 存语录 · 汇总/对比大佬观点",
+      "summary": "已沉淀全局 Skill（触发方式：/yulu · 存语录 · 汇总/对比大佬观点）。",
+      "workflowSteps": [],
+      "installPrompt": "/yulu · 存语录 · 汇总/对比大佬观点",
+      "sourceNote": "~/.agents/skills/yulu/SKILL.md",
       "featured": true,
       "status": "published",
       "addedWeek": "2026-W52"
@@ -128,6 +144,38 @@
       "workflowSteps": [],
       "installPrompt": ".venv/bin/python3 scripts/fetch_youtube.py \"<url>\" --out inbox/yt.md",
       "sourceNote": "scripts/fetch_youtube.py",
+      "featured": false,
+      "status": "published",
+      "addedWeek": "2026-W52"
+    },
+    {
+      "id": "script-thinker-consume-inbox",
+      "slug": "thinker-consume-inbox",
+      "name": "thinker/consume_inbox.py",
+      "title": "大佬语录收件箱与单条链接抓取",
+      "kind": "script",
+      "category": "大佬语录脚本",
+      "trigger": "python3 ~/.gemini/antigravity/scratch/thinker-vault/scripts/consume_inbox.py --mark-done",
+      "summary": "自动化执行脚本，用于 大佬语录收件箱与单条链接抓取。",
+      "workflowSteps": [],
+      "installPrompt": "python3 ~/.gemini/antigravity/scratch/thinker-vault/scripts/consume_inbox.py --mark-done",
+      "sourceNote": "~/.gemini/antigravity/scratch/thinker-vault/scripts/consume_inbox.py",
+      "featured": false,
+      "status": "published",
+      "addedWeek": "2026-W52"
+    },
+    {
+      "id": "script-thinker-build-site",
+      "slug": "thinker-build-site",
+      "name": "thinker/build_site_data.py",
+      "title": "双语金句自动抽取与语录站构建",
+      "kind": "script",
+      "category": "大佬语录脚本",
+      "trigger": "python3 ~/.gemini/antigravity/scratch/thinker-vault/scripts/build_site_data.py",
+      "summary": "自动化执行脚本，用于 双语金句自动抽取与语录站构建。",
+      "workflowSteps": [],
+      "installPrompt": "python3 ~/.gemini/antigravity/scratch/thinker-vault/scripts/build_site_data.py",
+      "sourceNote": "~/.gemini/antigravity/scratch/thinker-vault/scripts/build_site_data.py",
       "featured": false,
       "status": "published",
       "addedWeek": "2026-W52"

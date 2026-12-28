@@ -273,6 +273,20 @@ export async function fetchSyncedSkills() {
   }
 }
 
+export async function fetchSyncedQuotes() {
+  try {
+    let resp = await fetch(`/api/synced-quotes?t=${Date.now()}`, { cache: "no-store" });
+    if (resp.status === 404) {
+      resp = await fetch(`./synced-quotes.json?t=${Date.now()}`, { cache: "no-store" });
+    }
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return Array.isArray(data?.quotes) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function initFirebaseRealtime(callbacks) {
   lastCallbacks = callbacks;
   const cfg = await fetchPublicConfig();

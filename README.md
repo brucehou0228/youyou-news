@@ -1,6 +1,6 @@
-# youyou news
+# Youdian — 愿我们与AI共同进步
 
-AI 新闻中心、主流 AI 公司产品与发展图谱及个人 Skill 能力中心（暗黑情报站风，PC + 移动端双端适配）。
+AI 新闻中心、主流 AI 公司产品与发展图谱、大佬语录（同步 Thinker Vault `/yulu`）及个人 Skill 能力中心（同步 `content-vault` `/youyou`），暗黑情报站风，PC + 移动端双端适配。
 
 - **GitHub 仓库**：https://github.com/brucehou0228/youyou-news
 - **GitHub Pages 在线预览**：https://brucehou0228.github.io/youyou-news/
@@ -12,8 +12,9 @@ AI 新闻中心、主流 AI 公司产品与发展图谱及个人 Skill 能力中
 # 1. 启动本地防缓存预览服务器
 python3 serve.py --port 3102
 
-# 2. 同步本机 content-vault Skill 资产（自动脱敏路径）
+# 2. 同步本机 content-vault Skill 资产与 thinker-vault 大佬语录（自动脱敏路径）
 python3 scripts/sync_content_vault.py
+python3 scripts/sync_yulu_vault.py
 
 # 3. 交互式配置 Firebase（自动生成 .env.local 与 .firebaserc）
 python3 scripts/setup_firebase_env.py

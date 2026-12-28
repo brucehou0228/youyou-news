@@ -1,6 +1,7 @@
 import { CATEGORY_META, COMPANIES, NEWS_ITEMS, SKILL_KIND_META, SKILLS } from "./data.js";
 import {
   createNewsViaApi,
+  fetchSyncedQuotes,
   fetchSyncedSkills,
   initFirebaseRealtime,
   reconnectFirebaseRealtime,
@@ -9,7 +10,7 @@ import {
   updateNewsFeaturedViaApi,
 } from "./firebase-client.js";
 
-const STORAGE_SAVED_KEY = "youyou_news_saved_ids_v1";
+const STORAGE_SAVED_KEY = "youdian_saved_ids_v1";
 
 const state = {
   tab: "overview",
@@ -17,6 +18,9 @@ const state = {
   newsCompany: "all",
   newsOnlySaved: false,
   companyRegion: "all",
+  quoteMode: "quotes", // quotes | entries
+  quoteThinker: "all",
+  quoteCategory: "all",
   skillKind: "all",
   auth: "guest", // guest | admin
   authEmail: "",
@@ -27,6 +31,9 @@ const state = {
   openInfoKey: null,
   newsList: sortNews([...NEWS_ITEMS]),
   companyList: [...COMPANIES],
+  quoteList: [],
+  quoteEntries: [],
+  thinkerList: [],
   skillList: [...SKILLS],
   savedIds: new Set(loadSavedIds()),
 };
@@ -209,7 +216,14 @@ function renderOverview() {
     (acc, c) => acc + (Array.isArray(c.products) ? c.products.length : 0),
     0
   );
+  const mobileSlogan = `
+    <div class="mobile-slogan-bar">
+      <span><strong>Youdian</strong> · 愿我们与AI共同进步</span>
+      <span class="mono">${state.dataMode === "firestore" ? "LIVE" : "SYNC"}</span>
+    </div>
+  `;
   const kpis = `
+    ${mobileSlogan}
     <section class="kpi-strip" aria-label="核心指标">
       <div class="kpi-card">
         <div class="kpi-label"><span>实时情报</span><span class="mono">NEWS</span></div>
@@ -222,24 +236,14 @@ function renderOverview() {
         <div class="kpi-delta">覆盖 ${totalProducts} 款核心产品</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>可用 Skill 资产</span><span class="mono">SKILLS</span></div>
-        <div class="kpi-value">${state.skillList.filter((s) => s.kind !== "candidate").length}</div>
-        <div class="kpi-delta">+${state.skillList.filter((s) => s.kind === "candidate").length} 项候选提案</div>
+        <div class="kpi-label"><span>大佬语录</span><span class="mono">QUOTES</span></div>
+        <div class="kpi-value">${state.quoteList.length}</div>
+        <div class="kpi-delta">${state.thinkerList.length} 位人物 · ${state.quoteEntries.length} 篇深研</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label"><span>本地收藏</span><span class="mono">SAVED</span></div>
-        <div class="kpi-value">${state.newsList.filter((n) => state.savedIds.has(n.id)).length}</div>
-        <div class="kpi-delta">${
-          state.dataMode === "firestore"
-            ? "Firestore 实时同步"
-            : state.dataMode === "connecting"
-              ? "正在连接 Firestore..."
-              : state.dataMode === "error"
-                ? "实时订阅异常（未连接）"
-                : state.syncedVaultCount
-                  ? `已同步 Vault (${state.syncedVaultCount})`
-                  : "本地模式"
-        }</div>
+        <div class="kpi-label"><span>Skill 资产</span><span class="mono">SKILLS</span></div>
+        <div class="kpi-value">${state.skillList.filter((s) => s.kind !== "candidate").length}</div>
+        <div class="kpi-delta">+${state.skillList.filter((s) => s.kind === "candidate").length} 项候选提案</div>
       </div>
     </section>
   `;
@@ -247,6 +251,7 @@ function renderOverview() {
   if (fallback) return kpis + fallback;
 
   const topNews = state.newsList.slice(0, 4);
+  const topQuotes = state.quoteList.slice(0, 2);
   const featuredSkills = state.skillList.filter((s) => s.featured || s.kind === "candidate").slice(0, 4);
   const hotCompanies = state.companyList.slice(0, 4);
 
@@ -271,6 +276,36 @@ function renderOverview() {
       </section>
 
       <aside class="sidebar-stack">
+        <section class="panel">
+          <div class="section-head">
+            <div class="section-title-group">
+              <h2 class="section-title">精选大佬语录</h2>
+              ${renderInfoTrigger("overview-quotes", "大佬语录同步", "同步自 Thinker Vault（/yulu），沉淀一线 AI 领袖中英对照金句与深度访谈观点。")}
+            </div>
+            <button class="mini-btn" data-nav="quotes">全部 →</button>
+          </div>
+          <div>
+            ${
+              topQuotes.length
+                ? topQuotes
+                    .map(
+                      (q) => `
+                        <div class="compact-item" data-open-quote-entry="${esc(q.entryId)}">
+                          <div class="card-meta-row">
+                            <span class="badge badge-cyan">${esc(q.thinker)}</span>
+                            <span class="meta-time">${esc(q.date)}</span>
+                          </div>
+                          <div class="compact-title">“${esc(q.zh)}”</div>
+                          <div class="compact-sub">${esc(q.thinkerRole)} · ${esc(q.context)}</div>
+                        </div>
+                      `
+                    )
+                    .join("")
+                : `<div class="compact-sub">运行 sync_yulu_vault.py 后即可同步语录</div>`
+            }
+          </div>
+        </section>
+
         <section class="panel">
           <div class="section-head">
             <div class="section-title-group">
@@ -467,6 +502,143 @@ function renderCompaniesChannel() {
               <div class="card-footer">
                 <span class="meta-time">${products.length} 款产品 · ${milestones.length} 个里程碑</span>
                 <span class="meta-time" style="color:var(--accent)">${relatedCount} 条关联情报 →</span>
+              </div>
+            </article>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
+}
+
+function renderQuotesChannel() {
+  const thinkers = Array.from(
+    new Map(
+      state.quoteList.map((q) => [q.thinkerSlug || q.thinker, { slug: q.thinkerSlug || q.thinker, name: q.thinker }])
+    ).values()
+  );
+  const categories = Array.from(new Set(state.quoteList.map((q) => q.category).filter(Boolean)));
+
+  const header = `
+    <div class="section-head">
+      <div class="section-title-group">
+        <h2 class="section-title">大佬语录</h2>
+        ${renderInfoTrigger("quotes-info", "语录同步口径", "同步自本机 Thinker Vault（/yulu），按人物与议题双维度沉淀中英对照金句与深度访谈观点，支持一键复制金句。")}
+      </div>
+      <div class="action-inline">
+        <button class="chip ${state.quoteMode === "quotes" ? "active" : ""}" data-quote-mode="quotes">双语金句 (${state.quoteList.length})</button>
+        <button class="chip ${state.quoteMode === "entries" ? "active" : ""}" data-quote-mode="entries">深度长文 (${state.quoteEntries.length})</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <button class="chip ${state.quoteThinker === "all" ? "active" : ""}" data-quote-thinker="all">全部人物</button>
+      ${thinkers
+        .map(
+          (t) =>
+            `<button class="chip ${state.quoteThinker === t.slug ? "active" : ""}" data-quote-thinker="${esc(t.slug)}">${esc(t.name)}</button>`
+        )
+        .join("")}
+    </div>
+    ${
+      categories.length > 1
+        ? `
+      <div class="filter-bar">
+        <button class="chip ${state.quoteCategory === "all" ? "active" : ""}" data-quote-cat="all">全部议题</button>
+        ${categories
+          .map(
+            (cat) =>
+              `<button class="chip ${state.quoteCategory === cat ? "active" : ""}" data-quote-cat="${esc(cat)}">${esc(cat)}</button>`
+          )
+          .join("")}
+      </div>`
+        : ""
+    }
+  `;
+
+  const fallback = renderStateFallback("大佬语录");
+  if (fallback) return header + fallback;
+
+  if (state.quoteMode === "entries") {
+    const filteredEntries = state.quoteEntries.filter((e) => {
+      if (state.quoteThinker !== "all" && (e.thinkerSlug || e.thinker) !== state.quoteThinker) return false;
+      if (state.quoteCategory !== "all" && e.category !== state.quoteCategory) return false;
+      return true;
+    });
+
+    if (!filteredEntries.length) {
+      return (
+        header +
+        `<div class="state-box"><h3 class="state-title">暂无匹配的深度观点</h3><p class="state-desc">使用 /yulu 沉淀后运行同步脚本即可更新。</p></div>`
+      );
+    }
+
+    return `
+      ${header}
+      <div class="news-list">
+        ${filteredEntries
+          .map(
+            (e) => `
+            <article class="news-card" data-open-quote-entry="${esc(e.id)}">
+              <div class="card-meta-row">
+                <div class="meta-left">
+                  <span class="badge badge-cyan">${esc(e.thinker)}</span>
+                  <span class="badge badge-slate">${esc(e.category)}</span>
+                  <span class="meta-time">${esc(e.thinkerRole)}</span>
+                </div>
+                <span class="meta-time">${esc(e.publishedAt)}</span>
+              </div>
+              <h3 class="news-title">${esc(e.title)}</h3>
+              <p class="news-summary">${esc(e.summary)}</p>
+              <div class="card-footer">
+                <div class="tag-row">
+                  ${(Array.isArray(e.topics) ? e.topics : [])
+                    .map((tp) => `<span class="link-pill">#${esc(tp)}</span>`)
+                    .join("")}
+                </div>
+                <span class="meta-time" style="color:var(--accent)">${e.quoteCount || 0} 条精选金句 · 阅读全文 →</span>
+              </div>
+            </article>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  const filteredQuotes = state.quoteList.filter((q) => {
+    if (state.quoteThinker !== "all" && (q.thinkerSlug || q.thinker) !== state.quoteThinker) return false;
+    if (state.quoteCategory !== "all" && q.category !== state.quoteCategory) return false;
+    return true;
+  });
+
+  if (!filteredQuotes.length) {
+    return (
+      header +
+      `<div class="state-box"><h3 class="state-title">暂无匹配的大佬语录</h3><p class="state-desc">可切换人物或议题筛选，或通过 /yulu 同步新语录。</p></div>`
+    );
+  }
+
+  return `
+    ${header}
+    <div class="quote-grid">
+      ${filteredQuotes
+        .map((q) => {
+          const copyPayload = `${q.zh}${q.en ? `\n${q.en}` : ""}\n—— ${q.thinker}（${q.thinkerRole}）`;
+          return `
+            <article class="quote-card" data-open-quote-entry="${esc(q.entryId)}">
+              <div class="card-meta-row">
+                <div class="meta-left">
+                  <span class="badge badge-cyan">${esc(q.thinker)}</span>
+                  <span class="badge badge-slate">${esc(q.category)}</span>
+                </div>
+                <span class="meta-time">${esc(q.date)}</span>
+              </div>
+              <blockquote class="quote-zh">${esc(q.zh)}</blockquote>
+              ${q.en ? `<p class="quote-en">${esc(q.en)}</p>` : ""}
+              <div class="quote-context">${esc(q.thinkerRole)}${q.context ? ` · ${esc(q.context)}` : ""}</div>
+              <div class="card-footer">
+                <span class="meta-time" style="color:var(--accent)">查看完整解读 →</span>
+                <button class="mini-btn" data-copy-quote="${esc(copyPayload)}">复制双语</button>
               </div>
             </article>
           `;
@@ -679,6 +851,54 @@ function openCompanyDetail(slug) {
   );
 }
 
+function renderMarkdownSimple(md = "") {
+  const lines = String(md || "").split("\n");
+  const blocks = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith("## ")) {
+      blocks.push(`<h4>${esc(line.slice(3))}</h4>`);
+    } else if (line.startsWith("> ")) {
+      blocks.push(`<blockquote>${esc(line.slice(2).replace(/\*\*/g, ""))}</blockquote>`);
+    } else {
+      blocks.push(`<p>${esc(line.replace(/\*\*/g, ""))}</p>`);
+    }
+  }
+  return `<div class="entry-prose">${blocks.join("")}</div>`;
+}
+
+function openQuoteEntryDetail(entryId) {
+  const entry = state.quoteEntries.find((e) => e.id === entryId);
+  if (!entry) return;
+  openDrawer(
+    `${entry.thinker} — 深度观点`,
+    `
+      <div class="card-meta-row">
+        <div class="meta-left">
+          <span class="badge badge-cyan">${esc(entry.thinker)}</span>
+          <span class="badge badge-slate">${esc(entry.category)}</span>
+        </div>
+        <span class="meta-time">${esc(entry.publishedAt)}</span>
+      </div>
+      <div>
+        <h2 style="margin:0 0 6px;font-size:20px;line-height:1.4;">${esc(entry.title)}</h2>
+        <div class="meta-time">${esc(entry.thinkerRole)}</div>
+      </div>
+      <div class="tag-row">
+        ${(Array.isArray(entry.topics) ? entry.topics : [])
+          .map((tp) => `<span class="link-pill">#${esc(tp)}</span>`)
+          .join("")}
+      </div>
+      ${renderMarkdownSimple(entry.content || entry.summary)}
+      <div class="dock-row" style="padding-top:12px;border-top:1px solid var(--border-subtle);">
+        <span class="meta-time">来源：Thinker Vault</span>
+        <a class="btn-primary" href="${safeHref(entry.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>
+      </div>
+    `
+  );
+}
+
 function openSkillDetail(slug) {
   const s = state.skillList.find((item) => item.slug === slug);
   if (!s) return;
@@ -735,6 +955,13 @@ function renderSearchResults(query) {
       String(c.tagline || "").toLowerCase().includes(q) ||
       (Array.isArray(c.products) ? c.products : []).some((p) => String(p?.name || "").toLowerCase().includes(q))
   );
+  const quoteHits = state.quoteList.filter(
+    (item) =>
+      String(item.thinker || "").toLowerCase().includes(q) ||
+      String(item.zh || "").toLowerCase().includes(q) ||
+      String(item.en || "").toLowerCase().includes(q) ||
+      String(item.entryTitle || "").toLowerCase().includes(q)
+  );
   const skillHits = state.skillList.filter(
     (s) =>
       String(s.name || "").toLowerCase().includes(q) ||
@@ -742,7 +969,7 @@ function renderSearchResults(query) {
       String(s.summary || "").toLowerCase().includes(q)
   );
 
-  if (!newsHits.length && !compHits.length && !skillHits.length) {
+  if (!newsHits.length && !compHits.length && !quoteHits.length && !skillHits.length) {
     container.innerHTML = `<div class="compact-sub" style="padding:16px;text-align:center;">未找到与“${esc(query)}”匹配的内容</div>`;
     return;
   }
@@ -760,6 +987,13 @@ function renderSearchResults(query) {
       <div class="news-card" style="padding:12px;" data-search-company="${esc(c.slug)}">
         <div class="card-meta-row"><span class="badge badge-emerald">AI 公司</span><span class="meta-time">${esc(c.region)}</span></div>
         <div style="font-weight:600;">${esc(c.name)} — ${esc(c.tagline)}</div>
+      </div>`
+    ),
+    ...quoteHits.map(
+      (item) => `
+      <div class="news-card" style="padding:12px;" data-search-quote="${esc(item.entryId)}">
+        <div class="card-meta-row"><span class="badge badge-cyan">大佬语录 · ${esc(item.thinker)}</span><span class="meta-time">${esc(item.date)}</span></div>
+        <div style="font-weight:600;">“${esc(item.zh)}”</div>
       </div>`
     ),
     ...skillHits.map(
@@ -807,6 +1041,7 @@ function render() {
   if (state.tab === "overview") root.innerHTML = renderOverview();
   else if (state.tab === "news") root.innerHTML = renderNewsChannel();
   else if (state.tab === "companies") root.innerHTML = renderCompaniesChannel();
+  else if (state.tab === "quotes") root.innerHTML = renderQuotesChannel();
   else if (state.tab === "skills") root.innerHTML = renderSkillsChannel();
 }
 
@@ -854,6 +1089,47 @@ document.addEventListener("click", (e) => {
   if (compRegion) {
     state.companyRegion = compRegion.dataset.compRegion;
     render();
+    return;
+  }
+
+  const quoteModeBtn = target.closest("[data-quote-mode]");
+  if (quoteModeBtn) {
+    state.quoteMode = quoteModeBtn.dataset.quoteMode;
+    render();
+    return;
+  }
+
+  const quoteThinkerBtn = target.closest("[data-quote-thinker]");
+  if (quoteThinkerBtn) {
+    state.quoteThinker = quoteThinkerBtn.dataset.quoteThinker;
+    render();
+    return;
+  }
+
+  const quoteCatBtn = target.closest("[data-quote-cat]");
+  if (quoteCatBtn) {
+    state.quoteCategory = quoteCatBtn.dataset.quoteCat;
+    render();
+    return;
+  }
+
+  const copyQuoteBtn = target.closest("[data-copy-quote]");
+  if (copyQuoteBtn) {
+    e.stopPropagation();
+    copyText(copyQuoteBtn.dataset.copyQuote, "双语金句");
+    return;
+  }
+
+  const openQuoteEntry = target.closest("[data-open-quote-entry]");
+  if (openQuoteEntry) {
+    openQuoteEntryDetail(openQuoteEntry.dataset.openQuoteEntry);
+    return;
+  }
+
+  const searchQuote = target.closest("[data-search-quote]");
+  if (searchQuote) {
+    document.getElementById("searchOverlay").classList.add("hidden");
+    openQuoteEntryDetail(searchQuote.dataset.searchQuote);
     return;
   }
 
@@ -1092,7 +1368,7 @@ document.getElementById("publishForm").addEventListener("submit", async (e) => {
     companySlugs: [company],
     skillSlugs: [],
     sourceType: "official",
-    sourceName: "youyou news 编辑部",
+    sourceName: "Youdian 编辑部",
     sourceUrl: "https://example.com",
     featured: true,
     status: "published",
@@ -1148,8 +1424,8 @@ document.getElementById("dockCollapseBtn").addEventListener("click", () => {
 async function bootstrap() {
   render();
 
-  // 1. 本地模式下合并本机 content-vault 同步快照（若存在）
-  const synced = await fetchSyncedSkills();
+  // 1. 合并本机 content-vault Skill 快照与 thinker-vault 大佬语录快照（若存在）
+  const [synced, syncedQuotes] = await Promise.all([fetchSyncedSkills(), fetchSyncedQuotes()]);
   if (synced?.skills?.length) {
     const bySlug = new Map(state.skillList.map((item) => [item.slug, item]));
     for (const s of synced.skills) {
@@ -1167,8 +1443,13 @@ async function bootstrap() {
     }
     state.skillList = [...bySlug.values()];
     state.syncedVaultCount = synced.skills.length;
-    render();
   }
+  if (syncedQuotes) {
+    if (Array.isArray(syncedQuotes.quotes)) state.quoteList = syncedQuotes.quotes;
+    if (Array.isArray(syncedQuotes.entries)) state.quoteEntries = syncedQuotes.entries;
+    if (Array.isArray(syncedQuotes.thinkers)) state.thinkerList = syncedQuotes.thinkers;
+  }
+  render();
 
   // 2. 初始化 Firestore 实时订阅（若已配置 .env.local）；仅在全部集合收到首个有效快照后切换为 firestore 模式
   await initFirebaseRealtime({
